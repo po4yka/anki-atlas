@@ -55,69 +55,26 @@ If the user did not provide Deck or Iterations inline, ask via batched `AskUserQ
 
 ## Usage Limit Detection
 
-The loop monitors Claude Code subscription usage via the OMC HUD cache to avoid
-wasting iterations when the model is about to be throttled or downgraded.
-
-### How It Works
-
-The OMC HUD polls `api.anthropic.com/api/oauth/usage` every 90 seconds and caches
-the result. The skill reads this cache file -- a lightweight disk read, no API call.
-
-**Cache location (find dynamically):**
-```bash
-USAGE_CACHE=$(find ~/.claude/plugins -name ".usage-cache.json" -path "*/oh-my-claudecode/*" 2>/dev/null | head -1)
-```
-
-**Cache structure (relevant fields):**
-```json
-{
-  "timestamp": 1743782400000,
-  "data": {
-    "fiveHourPercent": 45,
-    "weeklyPercent": 12,
-    "fiveHourResetsAt": "2026-04-04T17:30:00Z",
-    "weeklyResetsAt": "2026-04-08T10:00:00Z"
-  },
-  "error": false,
-  "source": "anthropic"
-}
-```
+Claude Code subscription usage is not read from any local cache. The loop stops
+gracefully when a usage limit is reached, so no iterations are wasted on a throttled
+model.
 
 ### Limit Check Procedure
 
 Run this check at the START of every Phase 1 (Review), BEFORE picking the next item:
 
-```bash
-# 1. Find the cache file
-USAGE_CACHE=$(find ~/.claude/plugins -name ".usage-cache.json" -path "*/oh-my-claudecode/*" 2>/dev/null | head -1)
-
-# 2. If not found, skip limit checks (HUD not installed)
-if [ -z "$USAGE_CACHE" ]; then
-  echo "WARN: Usage monitoring unavailable -- HUD cache not found"
-  # Continue without limit checks
-fi
-
-# 3. Read and parse
-cat "$USAGE_CACHE" | jq '{
-  five_hour: .data.fiveHourPercent,
-  weekly: .data.weeklyPercent,
-  five_hour_resets: .data.fiveHourResetsAt,
-  weekly_resets: .data.weeklyResetsAt,
-  cache_age_s: ((now - (.timestamp / 1000)) | floor),
-  has_error: .error
-}'
-```
+- Optional: if the user has given a current usage figure (for example from the
+  `/usage` command), use it. Do not poll any API and do not search for cache files.
+- Otherwise, rely on the rate-limit or usage-limit message that Claude Code shows.
 
 ### Decision Table
 
 | Condition | Action |
 |-----------|--------|
-| Cache file not found | Log warning, continue without checks |
-| `cache_age_s > 900` (stale >15 min) | Log warning, continue with caution |
-| `error == true` | Log warning, skip check |
-| `five_hour < 80` AND `weekly < 80` | Continue normally |
-| `five_hour >= 80` OR `weekly >= 80` (but < 95) | Log warning: "Usage at N% -- approaching limit", continue |
-| `five_hour >= 95` OR `weekly >= 95` | **GRACEFUL STOP**: write checkpoint, print summary, stop |
+| No usage information available | Continue without checks |
+| User reports usage < 80% | Continue normally |
+| User reports usage >= 80% (but < 95%) | Log warning: "Usage at N% -- approaching limit", continue |
+| User reports usage >= 95%, or a usage-limit message appears | **GRACEFUL STOP**: write checkpoint, print summary, stop |
 
 ### Graceful Stop Procedure
 
@@ -128,8 +85,7 @@ When usage >= 95% on either window:
 3. Print stop message:
    ```
    === Usage Limit Reached ===
-   Five-hour window: <N>% (resets at <time>)
-   Weekly window: <N>% (resets at <time>)
+   Reported usage: <N>% (resets at <time>, if known)
    
    Checkpoint saved to .cardloop/review-checkpoint.json
    Resume later with: /card-review-cycle --resume
@@ -198,10 +154,9 @@ When invoked with `--resume` OR when a checkpoint file exists:
      IF user says fresh: delete checkpoint, proceed to normal Phase 0
 
 5. Check current usage limits:
-     Read OMC HUD cache
-     IF five_hour >= 95 OR weekly >= 95:
-       Print "Still limited (five-hour: <N>%, weekly: <N>%)"
-       Print "Resets at: <time>"
+     ASK user whether the usage limit has reset (for example via `/usage`)
+     IF user says the limit is still active:
+       Print "Still limited. Retry after the limit window resets."
        STOP (do not delete checkpoint -- user will retry later)
 
 6. IF checkpoint.resume_count >= 3 AND time_since_pause < 5 minutes:

@@ -10,7 +10,6 @@ cli:
   backend: "opencode"
   # Uses openrouter/hunter-alpha model via opencode.
   # Auth: run `opencode auth login` and select OpenRouter.
-  # Model override: .opencode/oh-my-opencode.json routes Sisyphus agent to hunter-alpha.
   # Override model at runtime: OPENCODE_MODEL env var or opencode.json.
 
 hooks:
