@@ -19,6 +19,7 @@ Note: `database` and `anki-sync` crates require Docker (testcontainers). Skip lo
 crates/     -- Library crates and shared runtime/support components
 bins/       -- Product surfaces and tooling binaries
 specs/      -- Ralph loop spec files (one per crate)
+presets/    -- Ralph orchestrator configs (YAML + prompt files)
 config/     -- Configuration files
 ```
 
@@ -44,6 +45,7 @@ config/     -- Configuration files
 | rag | Document chunker, vector store, RAG service |
 | generator | LLM-powered card generation agents, APF rendering |
 | jobs | Background job queue (Redis via rustis) |
+| cardloop | Persistent card quality loop: scanners, queue, progression, scoring |
 | surface-contracts | Leaf-free DTOs shared by API, CLI, and MCP |
 | surface-runtime | Shared runtime graph, facade composition, and local workflow wrappers |
 

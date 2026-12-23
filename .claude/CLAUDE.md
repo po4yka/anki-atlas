@@ -66,6 +66,7 @@ Crates may depend on other crates but **no circular dependencies**.
 | `card-improve.yml` | Iterative card quality improvement (select/analyze/improve/review) | `ralph run -c presets/card-improve.yml` |
 | `card-improve-openrouter.yml` | Card improvement via OpenRouter (opencode backend) | `ralph run -c presets/card-improve-openrouter.yml` |
 | `card-improve-android.yml` | Android deck card improvement (hunter-alpha via opencode) | `ralph run -c presets/card-improve-android.yml` |
+| `cardloop.yml` | Persistent card quality loop (scan/fix until no work is left) | `ralph run -c presets/cardloop.yml` |
 | `project-audit.yml` | Convention-compliance audit across all crates | `ralph run -c presets/project-audit.yml` |
 
 ## Git
