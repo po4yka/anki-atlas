@@ -10,15 +10,17 @@ Inspired by [autoresearch](https://github.com/karpathy/autoresearch). Applies co
 autonomous iteration to Anki card quality: Scan -> Fix -> Verify -> Keep/Discard -> Repeat.
 
 **Core idea:** You are an autonomous agent. Fix ONE card per iteration. Verify mechanically.
-Keep improvements, auto-revert regressions. Never stop until interrupted or iterations exhausted.
+Keep improvements, auto-revert regressions. The loop runs until the user interrupts it, the
+iterations are used up, the queue is empty, or a usage limit is reached.
 
-## MANDATORY: Interactive Setup Gate
+## Interactive Setup Gate
 
-**CRITICAL -- READ THIS FIRST BEFORE ANY ACTION:**
+Complete this gate before any other action, because the loop edits, deletes, and syncs cards
+without further questions:
 
-1. Check if the user provided ALL config inline (Deck, Loop-Kind, Iterations, etc.)
-2. If ANY field is missing, use `AskUserQuestion` to collect it BEFORE proceeding
-3. Follow the Interactive Setup section below exactly when context is missing
+1. Check if the user provided all config inline (Deck, Loop-Kind, Iterations, etc.)
+2. If any field is missing, use `AskUserQuestion` to collect it before you continue
+3. Follow the Interactive Setup section below when context is missing
 
 ## Inline Config Fields
 
@@ -51,7 +53,7 @@ If the user did not provide Deck or Iterations inline, ask via batched `AskUserQ
 | 5 | `Apply` | "Apply fixes or dry-run?" | "Auto (fix cards + sync to Anki)", "Dry-run (report issues only)" |
 | 6 | `Launch` | "Ready to start?" | "Launch", "Edit config", "Cancel" |
 
-**YOU MUST NOT start any loop or execution without completing interactive setup when config is missing.**
+When config is missing, do not start the loop until this setup is complete.
 
 ## Usage Limit Detection
 
@@ -93,8 +95,9 @@ When usage >= 95% on either window:
 4. Print the standard progress summary (baseline -> current, keeps/discards)
 5. STOP the loop
 
-**CRITICAL:** Never stop between Phase 3 (Fix) and Phase 8 (Decide). Always complete
-the current iteration before checking limits. The check happens at the START of Phase 1.
+Complete the current iteration before you check limits. A stop between Phase 3 (Fix) and
+Phase 8 (Decide) leaves a committed change that nothing verified. The check happens at the
+start of Phase 1.
 
 ## Checkpoint & Resume
 
@@ -313,9 +316,9 @@ LOOP (FOREVER or N times):
 
 ### Phase 1: Review (situational awareness)
 
-**You MUST complete ALL steps before picking the next item.**
+Complete these steps before you pick the next item.
 
-1. **LIMIT GATE (first!):** Run the usage limit check procedure from "Usage Limit Detection" section
+1. **Limit gate, first:** Run the usage limit check procedure from "Usage Limit Detection" section
    - If result is **GRACEFUL STOP** (>= 95%): write checkpoint, print summary, STOP
    - If result is **WARNING** (>= 80%): log the warning, continue
    - If result is **OK** or **UNKNOWN**: continue normally
@@ -435,7 +438,7 @@ Log as `status=no-op` and proceed to next iteration.
 1. Read the hook's error output
 2. If fixable (lint, formatting): fix and retry
 3. If not fixable within 2 attempts: log as `hook-blocked`, revert changes, move on
-4. NEVER use `--no-verify`
+4. Do not bypass the hook with `--no-verify`
 
 ### Phase 5: Resolve (close item with verification gate)
 
@@ -516,7 +519,8 @@ Append to `card-review-results.tsv`:
 
 **Valid statuses:** `keep`, `discard`, `crash`, `no-op`, `hook-blocked`, `skipped`, `dry-run`
 
-**Every 5 iterations**, print a progress summary:
+Print a progress summary when the run reaches a point that the user would want to know about,
+for example a run of discards, a rescan, or a change of tier:
 
 ```
 === Card Review Progress (iteration N) ===
@@ -529,7 +533,9 @@ Last 5: keep, discard, keep, keep, no-op
 ### Phase 10: Repeat
 
 **Unbounded mode (default):**
-Go to Phase 1. NEVER STOP. NEVER ASK "should I continue?"
+Go to Phase 1 without asking whether to continue: the user already chose to run until they
+interrupt. The loop ends by itself only when the queue is empty after a rescan or the limit
+gate fires.
 
 **Bounded mode (Iterations: N):**
 ```
@@ -567,7 +573,7 @@ Command: /card-review-cycle --resume
 
 ## Git as Memory
 
-Every iteration MUST read `git log --oneline -20` to:
+Each iteration reads `git log --oneline -20` in Phase 1 to:
 
 1. **Avoid repeating failures:** If a slug was already discarded, try a different fix approach
 2. **Exploit successes:** If tag fixes keep working, prioritize T1 items
@@ -582,7 +588,7 @@ Every iteration MUST read `git log --oneline -20` to:
 
 ## Critical Rules
 
-1. **Loop until done** -- Unbounded: loop forever. Bounded: loop N times then summarize.
+1. **Loop until done** -- Unbounded: loop until the user interrupts, the queue is empty, or the limit gate fires. Bounded: loop N times then summarize.
 2. **Read before write** -- Always read the card file and work item detail before fixing
 3. **One fix per iteration** -- Atomic changes. If it breaks, you know exactly why.
 4. **Mechanical verification only** -- Use `cardloop status --json` scores. No subjective "looks good".
@@ -595,11 +601,9 @@ Every iteration MUST read `git log --oneline -20` to:
 
 ## Communication Rules
 
-- **DO NOT** ask "should I keep going?" -- in unbounded mode, YES. ALWAYS.
-- **DO NOT** summarize after each iteration -- just log and continue
-- **DO** print a brief 1-line status every 5 iterations
-- **DO** alert if you discover something surprising (e.g., >50% dead-skill cards)
-- **DO** print a final summary when bounded loop completes or queue empties
+- `card-review-results.tsv` holds the detail of each iteration, so messages to the user are for
+  what changes their picture of the run (e.g., a run of discards, or >50% dead-skill cards)
+- Print the final summary when the bounded loop completes or the queue empties
 
 ## Adapting to Different Focus Areas
 
