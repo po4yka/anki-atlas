@@ -134,7 +134,7 @@ anki-atlas cardloop log -n 20
    persists, the item is auto-reopened rather than closed.
 5. Git commit:
    ```bash
-   git add -A && git commit -m "improve(cards): <slug> - <action>"
+   git add <changed files> && git commit -m "improve(cards): <slug> - <action>"
    ```
 
 ### Phase 3: Verify & Iterate
