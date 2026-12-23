@@ -3,7 +3,7 @@ description: "Autonomous card review cycle: scan, improve, delete, generate card
 argument-hint: "[--resume] [Deck: <name>] [Topic: <path>] [Loop-Kind: audit|generation|both] [Iterations: N] [Scanners: fsrs,duplicates,llm-review] [Apply: auto|dry-run]"
 ---
 
-EXECUTE IMMEDIATELY -- do not deliberate, do not ask clarifying questions before reading the protocol.
+Read the skill protocol before you ask the user a question; the protocol defines which questions to ask.
 
 ## Argument Parsing (do this FIRST, before reading any files)
 
@@ -13,7 +13,7 @@ Extract these from $ARGUMENTS -- the user may provide extensive context alongsid
 - `Deck:` -- Anki deck name filter (optional)
 - `Topic:` -- Taxonomy path filter (optional)
 - `Loop-Kind:` -- `audit` (default), `generation`, or `both`
-- `Iterations:` or `--iterations` -- integer N for bounded mode (CRITICAL: if set, run exactly N iterations then stop)
+- `Iterations:` or `--iterations` -- integer N for bounded mode (if set, run exactly N iterations, then stop)
 - `Scanners:` -- comma-separated extras: `fsrs`, `duplicates`, `llm-review` (audit scanner always runs)
 - `Apply:` -- `auto` (default) or `dry-run`
 
@@ -28,4 +28,4 @@ If `Iterations: N` or `--iterations N` is found, set `max_iterations = N`. Track
 5. Execute the autonomous loop: Scan -> Next -> Fix -> Resolve -> Verify -> Decide -> Log -> Repeat
 6. If bounded: after each iteration, check `current_iteration < max_iterations`. If not, STOP and print summary.
 
-IMPORTANT: Start executing immediately. Stream all output live -- never run in background. Never stop early unless queue empty, max_iterations reached, or usage limit detected.
+Start the loop when the config is complete. Run it in the foreground, not in the background, so that the user sees the output live. Stop only when the user interrupts, the queue is empty, `max_iterations` is reached, or a usage limit is detected.
