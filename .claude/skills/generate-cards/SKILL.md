@@ -189,7 +189,7 @@ After card creation:
 
 ## Related
 
-- [CLAUDE.md](../../../CLAUDE.md) - Complete card creation guide
+- [CLAUDE.md](../../CLAUDE.md) - Complete card creation guide
 - [card-model.md](../_shared/card-model.md) - Bilingual requirements, slug format
 - [thresholds.md](../_shared/thresholds.md) - Duplicate detection
 - [tag-taxonomy.md](../_shared/tag-taxonomy.md) - Tag reference
