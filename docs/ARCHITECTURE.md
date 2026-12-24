@@ -40,7 +40,9 @@ crates/
   database/         # PostgreSQL pool and migrations
   generator/        # generation models and agents
   indexer/          # embeddings and vector persistence
+  ingest/           # document extraction and ingestion
   jobs/             # job types, persistence, queue manager
+  knowledge-graph/  # concept and topic edges, discovery and queries
   llm/              # LLM provider abstraction
   obsidian/         # note parsing and vault analysis
   perf-support/     # deterministic perf datasets and helpers

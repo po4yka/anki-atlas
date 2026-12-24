@@ -362,7 +362,9 @@ crates/
   database/
   generator/
   indexer/
+  ingest/
   jobs/
+  knowledge-graph/
   llm/
   obsidian/
   perf-support/
