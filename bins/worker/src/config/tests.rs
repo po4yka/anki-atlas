@@ -8,7 +8,6 @@ fn test_settings() -> common::config::Settings {
         qdrant_url: "http://localhost:6333".to_string(),
         qdrant_quantization: common::config::Quantization::Scalar,
         qdrant_on_disk: false,
-        postgres_url: "postgres://localhost:5432/anki_atlas".to_string(),
         job_queue_name: "ankiatlas_jobs".to_string(),
         job_result_ttl_seconds: 86400,
         job_max_retries: 3,
@@ -32,7 +31,7 @@ fn test_settings() -> common::config::Settings {
 fn from_settings_maps_postgres_url() {
     let settings = test_settings();
     let config = WorkerConfig::from_job_settings(&settings.jobs());
-    assert_eq!(config.postgres_url, "redis://localhost:6379/0");
+    assert_eq!(config.postgres_url, "postgresql://localhost:5432/ankiatlas");
 }
 
 #[test]
